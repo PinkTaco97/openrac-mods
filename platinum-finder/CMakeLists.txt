@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+openrac_add_mod(platinum_finder MANIFEST openrac-mod.json SOURCES src/mod.cpp)
+target_include_directories(platinum_finder PRIVATE src)
+set_target_properties(platinum_finder PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+if(NOT MSVC)
+  target_compile_options(platinum_finder PRIVATE -Wall -Wextra)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(platinum_finder_load_test tests/load_test.cpp)
+  target_include_directories(platinum_finder_load_test PRIVATE src)
+  set_target_properties(platinum_finder_load_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+  target_link_libraries(platinum_finder_load_test PRIVATE OpenRAC::mod ${CMAKE_DL_LIBS})
+  add_dependencies(platinum_finder_load_test platinum_finder)
+  add_test(NAME platinum_finder_load COMMAND platinum_finder_load_test $<TARGET_FILE:platinum_finder>)
+endif()

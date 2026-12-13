@@ -1,0 +1,64 @@
+{
+  "format": 2,
+  "id": "platinum-finder",
+  "name": "Platinum Finder",
+  "version": "0.1.0",
+  "author": "PinkTaco97",
+  "description": "Going Commando only. A marker over a platinum bolt's reward, through anything between it and the camera, while Ratchet is near it. Only nine of the forty platinum bolts are marked (Endako, Tabora, both Aranos Prison pickups and its controller, Todano, Siberius, Boldan, Damosel): the ones a planet's own story controller hands this mod a moby for. Plain pickups with no story around them have no hook point to be found by, so this mod leaves them unmarked. See README.md.",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/OpenRAC/openrac-mods/tree/master/platinum-finder",
+  "api": "1.14",
+  "multiplayer": "solo",
+  "games": {
+    "rac2": [
+      "ntsc",
+      "pal",
+      "ntsc2"
+    ]
+  },
+  "hooks": [
+    "rac2.moby.endako_rescue.update",
+    "rac2.moby.tabora_wrench.update",
+    "rac2.moby.prison_wrench.init",
+    "rac2.moby.todano_trader.update",
+    "rac2.moby.prison_plumber.update",
+    "rac2.moby.prison_controller.update",
+    "rac2.moby.siberius_thief.update",
+    "rac2.moby.boldan_cutscene.update",
+    "rac2.moby.hypnomatic_part.update"
+  ],
+  "settings": [
+    {
+      "key": "radius",
+      "name": "Marker radius",
+      "type": "choice",
+      "default": "20",
+      "choices": [
+        {
+          "value": "10",
+          "name": "10m (close)"
+        },
+        {
+          "value": "20",
+          "name": "20m"
+        },
+        {
+          "value": "40",
+          "name": "40m"
+        },
+        {
+          "value": "80",
+          "name": "80m (generous)"
+        }
+      ],
+      "description": "How close you need to be to a platinum bolt's reward for its marker to show."
+    },
+    {
+      "key": "trace",
+      "name": "Detailed log",
+      "type": "bool",
+      "default": false,
+      "description": "For bug reports: a line in the game's log the first time each of the nine is found."
+    }
+  ]
+}
