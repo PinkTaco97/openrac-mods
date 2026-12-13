@@ -84,9 +84,19 @@ Each of the nine is forgotten (and its marker stops, however near you still are)
 changes: a planet's controller found on the disc you left should not still show "nearby" wherever
 you load next.
 
+Each of the nine is taken on its own: all nine are hook points added to
+[rac2.h](https://github.com/OpenRAC/OpenRAC/blob/master/sdk/bindings) since it was last written by
+hand, so a port that does not bind one of them returns `OPENRAC_HOOK_UNKNOWN` for it, same as
+`PlatinumBolts_CountTotal` in the [cheats](../cheats/README.md) mod. If your OpenRAC build is
+missing one, the mod still loads and still marks the other eight; the log says which planet lost
+its marker and why. If your build is missing all nine, the mod still loads, says so once in the
+log, and marks nothing — that is the one case where the fix is a newer OpenRAC build, not this
+mod.
+
 ## Building
 
 As every native mod here (the repository's [README](../README.md#building)). `platinum_finder_load`
 takes the nine hook points against a host and game memory of its own, checks a moby's position is
 read correctly from each, that the marker is drawn only within the radius and fades near its
-edge, and that a level change forgets what it found.
+edge, that a level change forgets what it found, and that a port missing one hook point (or all
+nine) still loads the mod, marking what it still can.

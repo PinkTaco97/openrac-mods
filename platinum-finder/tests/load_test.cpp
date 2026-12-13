@@ -94,6 +94,7 @@ struct Taken {
 };
 
 std::vector<Taken> g_hooks;
+std::vector<std::string> g_refuse_hooks;
 openrac_frame_fn g_frame;
 void* g_frame_user;
 openrac_overlay_fn g_overlay_fn;
@@ -132,8 +133,18 @@ const char* setting_string(openrac_mod*, const char* key) {
 int host_hook(
     openrac_mod*, const char* name, const char*, void* replacement, void** original
 ) {
-    g_hooks.push_back({name, replacement});
     const std::string n = name;
+
+    // A port missing this hook point: as rac2.h says of hooks added since it was last written by
+    // hand, openrac_api.hook returns OPENRAC_HOOK_UNKNOWN (mod.hook turns that into a throw the
+    // mod must catch, not a crash here).
+    for (const std::string& refused : g_refuse_hooks) {
+        if (n == refused) {
+            return OPENRAC_HOOK_UNKNOWN;
+        }
+    }
+
+    g_hooks.push_back({name, replacement});
 
     // Every hook point here but one takes a u32; Moby_PrisonPlumber_Update takes an i32 (the
     // same address, read the same way: both game-side functions just record it).
@@ -414,6 +425,60 @@ int main(int argc, char** argv) {
     reinterpret_cast<void (*)(std::uint32_t)>(hook("rac2.moby.todano_trader.update"))(kFarAddr);
     run_overlay();
     CHECK(any_drawn());
+
+    // A port missing one story controller (OPENRAC_HOOK_UNKNOWN, as an older OpenRAC build, or
+    // one where only this one was never bound, would return): the mod still loads, still takes
+    // the other eight, warns once naming the missing planet, and still draws for a planet it did
+    // keep.
+    g_bools.clear();
+    g_strings.clear();
+    g_refuse_hooks = {"rac2.moby.siberius_thief.update"};
+    std::memset(g_mem, 0, kMemory);
+    CHECK(load_with("rac2", "ntsc2") && g_failed.empty());
+    CHECK(g_hooks.size() == 8);
+    CHECK(hook("rac2.moby.siberius_thief.update") == nullptr);
+    CHECK(hook("rac2.moby.tabora_wrench.update") != nullptr);
+    bool warned_siberius = false;
+    for (const std::string& w : g_warnings) {
+        if (w.find("Siberius") != std::string::npos) {
+            warned_siberius = true;
+        }
+    }
+    CHECK(warned_siberius);
+    {
+        const platinum_finder::Disc& disc = platinum_finder::kDiscs[2];
+        put_position(disc.hero + platinum_finder::kHeroPosition, 0.0f, 0.0f, 0.0f);
+        constexpr std::uint32_t kAddr = 0x00330000u;
+        put_position(kAddr + platinum_finder::kMobyPosition, 3.0f, 0.0f, 0.0f);
+        reinterpret_cast<void (*)(std::uint32_t)>(hook("rac2.moby.tabora_wrench.update"))(kAddr);
+        run_overlay();
+        CHECK(any_drawn());
+    }
+
+    // A port with none of the nine: the mod still loads (nothing to crash the launcher over),
+    // warns that no marker can ever be drawn, and draws nothing.
+    g_bools.clear();
+    g_strings.clear();
+    g_refuse_hooks = {
+        "rac2.moby.endako_rescue.update", "rac2.moby.tabora_wrench.update",
+        "rac2.moby.prison_wrench.init", "rac2.moby.todano_trader.update",
+        "rac2.moby.prison_plumber.update", "rac2.moby.prison_controller.update",
+        "rac2.moby.siberius_thief.update", "rac2.moby.boldan_cutscene.update",
+        "rac2.moby.hypnomatic_part.update",
+    };
+    std::memset(g_mem, 0, kMemory);
+    CHECK(load_with("rac2", "ntsc2") && g_failed.empty());
+    CHECK(g_hooks.empty());
+    bool warned_none = false;
+    for (const std::string& w : g_warnings) {
+        if (w.find("no story controller hook") != std::string::npos) {
+            warned_none = true;
+        }
+    }
+    CHECK(warned_none);
+    run_overlay();
+    CHECK(!any_drawn());
+    g_refuse_hooks.clear();
 
     std::printf("platinum-finder load test: ok\n");
     return 0;

@@ -262,43 +262,86 @@ void load(openrac::Mod& mod) {
         spot.seen = false;
     }
 
-    // Each hook only reads the moby it is handed; the original always runs, unchanged.
-    mod.hook<openrac::rac2::Moby_EndakoRescue_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_ENDAKO, moby);
-        original(moby);
+    // Each of the nine is one of rac2.h's "hook points added since this header was last written
+    // by hand": "on a port that lacks one, openrac_api.hook returns OPENRAC_HOOK_UNKNOWN", which
+    // mod.hook throws on. Each is taken on its own, so a port missing one (an older OpenRAC, or
+    // one where that particular story controller was never bound) still marks the other eight,
+    // rather than this mod refusing to load at all. Each hook only reads the moby it is handed;
+    // the original always runs, unchanged.
+    int taken = 0;
+
+    const auto take = [&](const char* planet, auto fn) {
+        try {
+            fn();
+            ++taken;
+        } catch (const openrac::Error& e) {
+            mod.warn(
+                std::string("no marker for ") + planet + "'s platinum bolt (" + e.what()
+                + "): the other eight still work"
+            );
+        }
+    };
+
+    take("Endako", [&] {
+        mod.hook<openrac::rac2::Moby_EndakoRescue_Update>([](auto original, std::uint32_t moby) {
+            note(SPOT_ENDAKO, moby);
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_TaboraWrench_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_TABORA, moby);
-        original(moby);
+    take("Tabora", [&] {
+        mod.hook<openrac::rac2::Moby_TaboraWrench_Update>([](auto original, std::uint32_t moby) {
+            note(SPOT_TABORA, moby);
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_PrisonWrench_Init>([](auto original, std::uint32_t moby) {
-        note(SPOT_ARANOS_WRENCH, moby);
-        original(moby);
+    take("Aranos Prison (the wrench)", [&] {
+        mod.hook<openrac::rac2::Moby_PrisonWrench_Init>([](auto original, std::uint32_t moby) {
+            note(SPOT_ARANOS_WRENCH, moby);
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_TodanoTrader_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_TODANO, moby);
-        original(moby);
+    take("Todano", [&] {
+        mod.hook<openrac::rac2::Moby_TodanoTrader_Update>([](auto original, std::uint32_t moby) {
+            note(SPOT_TODANO, moby);
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_PrisonPlumber_Update>([](auto original, std::int32_t moby) {
-        note(SPOT_ARANOS_PLUMBER, static_cast<std::uint32_t>(moby));
-        original(moby);
+    take("Aranos Prison (the plumber)", [&] {
+        mod.hook<openrac::rac2::Moby_PrisonPlumber_Update>([](auto original, std::int32_t moby) {
+            note(SPOT_ARANOS_PLUMBER, static_cast<std::uint32_t>(moby));
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_PrisonController_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_ARANOS_CONTROLLER, moby);
-        original(moby);
+    take("Aranos Prison (the controller)", [&] {
+        mod.hook<openrac::rac2::Moby_PrisonController_Update>(
+            [](auto original, std::uint32_t moby) {
+                note(SPOT_ARANOS_CONTROLLER, moby);
+                original(moby);
+            }
+        );
     });
-    mod.hook<openrac::rac2::Moby_SiberiusThief_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_SIBERIUS, moby);
-        original(moby);
+    take("Siberius", [&] {
+        mod.hook<openrac::rac2::Moby_SiberiusThief_Update>([](auto original, std::uint32_t moby) {
+            note(SPOT_SIBERIUS, moby);
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_BoldanCutscene_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_BOLDAN, moby);
-        original(moby);
+    take("Boldan", [&] {
+        mod.hook<openrac::rac2::Moby_BoldanCutscene_Update>([](auto original, std::uint32_t moby) {
+            note(SPOT_BOLDAN, moby);
+            original(moby);
+        });
     });
-    mod.hook<openrac::rac2::Moby_HypnomaticPart_Update>([](auto original, std::uint32_t moby) {
-        note(SPOT_DAMOSEL, moby);
-        original(moby);
+    take("Damosel", [&] {
+        mod.hook<openrac::rac2::Moby_HypnomaticPart_Update>([](auto original, std::uint32_t moby) {
+            note(SPOT_DAMOSEL, moby);
+            original(moby);
+        });
     });
+
+    if (taken == 0) {
+        mod.warn("no story controller hook on this OpenRAC: no marker will ever be drawn");
+    }
 
     mod.on_frame([] { forget_on_new_level(); });
 
@@ -315,4 +358,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("platinum-finder", "0.1.0", load)
+OPENRAC_MOD_CPP("platinum-finder", "0.1.1", load)

@@ -2,7 +2,7 @@
   "format": 2,
   "id": "platinum-finder",
   "name": "Platinum Finder",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "PinkTaco97",
   "description": "Going Commando only. A marker over a platinum bolt's reward, through anything between it and the camera, while Ratchet is near it. Only nine of the forty platinum bolts are marked (Endako, Tabora, both Aranos Prison pickups and its controller, Todano, Siberius, Boldan, Damosel): the ones a planet's own story controller hands this mod a moby for. Plain pickups with no story around them have no hook point to be found by, so this mod leaves them unmarked. See README.md.",
   "license": "GPL-3.0-or-later",
